@@ -7,7 +7,8 @@ async function loadJSON(url) {
 
 /* ===== Base path ===== */
 function getBasePath() {
-  return window.location.pathname.includes('/pages/') ? '../' : './';
+  const path = window.location.pathname;
+  return path.includes('/pages/') || path.includes('/blog/') ? '../' : './';
 }
 
 /* ===== Dark mode ===== */
@@ -126,13 +127,16 @@ function setupFilterTabs(containerId, callback) {
 /* ===== Header ===== */
 function renderHeader() {
   const base = getBasePath();
-  const page = window.location.pathname.split('/').pop() || 'index.html';
+  const page = window.location.pathname.includes('/blog/')
+    ? 'blog'
+    : window.location.pathname.split('/').pop() || 'index.html';
 
   const links = [
     { href: `${base}index.html`, label: 'Home', page: 'index.html' },
     { href: `${base}pages/languages.html`, label: 'Languages', page: 'languages.html' },
     { href: `${base}pages/scripts.html`, label: 'Scripts', page: 'scripts.html' },
-    { href: 'https://github.com/cisnlp', label: 'GitHub', ext: true }
+    { href: `${base}blog/index.html`, label: 'Blog', page: 'blog' },
+    { href: 'https://github.com/CommonGlot', label: 'GitHub', ext: true }
   ];
 
   const theme = document.documentElement.getAttribute('data-theme') || 'light';
@@ -204,9 +208,7 @@ function renderFooter() {
   const base = getBasePath();
   footer.innerHTML = `
     <div class="wrap">
-      &copy; ${new Date().getFullYear()} CommonGlot &middot;
-      <a href="https://www.cis.lmu.de/" target="_blank" rel="noopener">CIS-LMU Munich</a> &middot;
-      <a href="https://www.sorbonne-universite.fr/" target="_blank" rel="noopener">Sorbonne Universit&eacute;</a>
+      &copy; ${new Date().getFullYear()} CommonGlot
       <span class="footer-legal">
         &middot; <a href="${base}pages/privacy.html">Privacy</a>
         &middot; <a href="${base}pages/terms.html">Terms</a>

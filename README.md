@@ -1,6 +1,6 @@
 # commonglot.github.io
 
-The website for **CommonGlot**: open tools, corpora and benchmarks so that NLP technology reaches every language. A non-profit initiative from CIS-LMU Munich and Sorbonne Université.
+The website for **CommonGlot**: open tools, corpora and benchmarks so that NLP technology reaches every language. A non-profit initiative.
 
 Live at <https://commonglot.github.io>.
 
@@ -12,6 +12,7 @@ Live at <https://commonglot.github.io>.
 | Languages | `pages/languages.html` — browse 7,500+ languages with map and coverage data |
 | Writing Systems | `pages/scripts.html` — explore 175 scripts with specimens and OCR benchmarks |
 | Project detail | `pages/project.html?id=glotlid` — one page per GlotSuite project |
+| Blog | `blog/index.html` — posts in `blog/`, their figures in `blog/figures/<post>/` |
 | Privacy | `pages/privacy.html` |
 | Terms | `pages/terms.html` |
 | 404 | `404.html` |
