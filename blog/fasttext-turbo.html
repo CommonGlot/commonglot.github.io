@@ -7,7 +7,7 @@
   <meta name="description" content="Where fastText spends its time when it predicts a language, what fastText-turbo changes, and what is left to speed up.">
   <link rel="canonical" href="https://commonglot.github.io/blog/fasttext-turbo.html">
   <meta property="og:title" content="fastText-turbo: Fast Inference for fastText">
-  <meta property="og:description" content="Same models and labels as fastText: about 4x faster GlotLID prediction on one x86 core, 1.7x on Apple silicon, and Python lists on every core or a GPU.">
+  <meta property="og:description" content="Same models and labels as fastText: about 4x faster GlotLID prediction on one x86 core, 1.7x on Apple silicon, Python lists on every core or a GPU, and training with PyTorch.">
   <meta property="og:type" content="article">
   <meta property="og:url" content="https://commonglot.github.io/blog/fasttext-turbo.html">
   <meta name="theme-color" content="#faf8f4" media="(prefers-color-scheme: light)">
@@ -25,7 +25,7 @@
     <div class="page-header">
       <a href="index.html" class="back-link">← All posts</a>
       <h1>fastText-turbo: Fast Inference for fastText</h1>
-      <p>October 18, 2026 · updated November 5, 2026 for fastText-turbo 0.1.1</p>
+      <p>October 18, 2026 · updated December 15, 2026 for fastText-turbo 0.1.2</p>
     </div>
 
     <article class="post">
@@ -39,6 +39,8 @@
         is a small fork of fastText that predicts about <strong>4x faster on x86</strong> and
         <strong>1.7x faster on Apple silicon</strong>, on one core, with the same models and the same labels.
         Since version 0.1.1 it also uses <strong>every core from Python</strong> and can run on a <strong>GPU</strong>.
+        Version 0.1.2 makes hierarchical-softmax models faster, adds more kinds of short-text training, and
+        <strong>trains with PyTorch</strong> on one or more GPUs.
       </p>
       <ul>
         <li>Trained models are byte-identical to fastText's, and model files load in either one.</li>
@@ -158,26 +160,27 @@ pip install fasttext-turbo</code></pre>
         first two: 96 dimensions instead of 256 and a minimum word count of 20,000, so each row a sentence reads is
         about a third of the size. With fastText-turbo it predicts 2.2x faster than v3 on one x86 core (12,012 vs. 5,538 lines/s)
         and 2.6x on the Mac (19,229 vs. 7,496), and it is also more accurate. GlotLID v4 small has 16 dimensions and
-        a hierarchical softmax, which scores a path of a tree over the labels instead of all 2,060 of them: 46,458
-        lines/s on one x86 core and 121,073 on the Mac.
+        a hierarchical softmax, which scores a path of a tree over the labels instead of all of them: 46,458
+        lines/s on one x86 core and 121,073 on the Mac. (These numbers are for the first v4 release, with 2,060 labels,
+        and fastText-turbo 0.1.1; the current v4 has 2,580.)
       </p>
 
-      <h2>Two training options</h2>
+      <h2>Training options</h2>
       <p>
-        We use fastText-turbo to train the next GlotLID, so it has two training options, both off by default.
+        We use fastText-turbo to train GlotLID, so it has training options for it, all off by default.
         Real inputs are often short, or have been lowercased and stripped of punctuation before language
         identification. These options show the model such lines during training.
       </p>
       <figure>
-        <div class="fig-scroll"><img src="figures/fasttext-turbo/train-options.svg" alt="-cropProb trains on a random span of the line; -normProb trains on the lowercased line without punctuation and digits" width="860" height="373" loading="lazy"></div>
+        <div class="fig-scroll"><img src="figures/fasttext-turbo/train-options.svg" alt="From the line Hello World! The 2 cats sat., -crop char:0.30:10:40 trains on a span of 10 to 40 characters, -crop word:0.10:2:5 on a span of 2 to 5 words, and -normProb on the lowercased line without punctuation and digits" width="986" height="496" loading="lazy"></div>
       </figure>
       <ul>
-        <li><code>-cropProb P -cropMin A -cropMax B -cropUnit char|word</code>: with probability P, train on a random span of A to B characters or words of the line.</li>
+        <li><code>-crop unit:P:A:B</code>: with probability P, train on a random span of A to B characters (<code>char</code>) or words (<code>word</code>) of the line. The option can be given several times (new in 0.1.2); one draw per line picks at most one of them. <code>-cropProb P -cropMin A -cropMax B -cropUnit char|word</code> gives one kind.</li>
         <li><code>-normProb P</code>: with probability P, train on the line lowercased and without punctuation and digits, like the CommonLID input cleaner.</li>
       </ul>
       <p>
-        Both are drawn again for each line in each epoch, and the label is kept. They are not saved in the model,
-        so the result is an ordinary fastText model. With both at 0, training is byte-identical to fastText.
+        They are drawn again for each line in each epoch, and the label is kept. They are not saved in the model,
+        so the result is an ordinary fastText model. With all of them off, training is byte-identical to fastText.
       </p>
 
       <h2>New in 0.1.1: every core, and GPUs</h2>
@@ -194,18 +197,42 @@ pip install fasttext-turbo</code></pre>
         On a GPU, <code>model.predict(lines, device="cuda")</code> builds each line's features on the CPU and does the
         rest (averaging the rows, scoring the labels and the top k) with PyTorch, with the same labels as the CPU. The
         batch size follows the GPU's free memory, a batch that runs out of memory is split, and a list of devices
-        (<code>device=["cuda:0", "cuda:1"]</code>) shares the batches. On GlotLID v4 and 1.49 million CommonLID lines:
+        (<code>device=["cuda:0", "cuda:1"]</code>) shares the batches. On the current GlotLID v4 (2,580 labels), 1.48 million
+        CommonLID lines and fastText-turbo 0.1.2:
       </p>
+      <figure class="fit">
+        <div class="fig-scroll"><picture><source media="(max-width: 720px)" srcset="figures/fasttext-turbo/gpu-narrow.svg" width="493" height="640"><img src="figures/fasttext-turbo/gpu.svg" alt="GlotLID v4, lines per second from Python. x86 server: CPU with 48 threads 164,284; one NVIDIA L40S 585,387; two L40S 593,212; four L40S 558,462. Apple M4 Pro: CPU with 12 threads 130,744; GPU (mps) 234,607." width="965" height="465" loading="lazy"></picture></div>
+      </figure>
       <div class="table-wrap">
         <table>
-          <thead><tr><th>Machine</th><th class="num">CPU, all threads</th><th class="num">GPU</th></tr></thead>
+          <thead><tr><th>Machine</th><th class="num">CPU, all threads</th><th class="num">1 GPU</th><th class="num">2 GPUs</th><th class="num">4 GPUs</th></tr></thead>
           <tbody>
-            <tr><td>x86 server, 48 threads, Tesla T4</td><td class="num">141,000</td><td class="num">290,000 (one T4) · 392,000 (two)</td></tr>
-            <tr><td>Mac, Apple M4 Pro, 12 threads</td><td class="num">149,000</td><td class="num">258,000 (<code>device="mps"</code>)</td></tr>
+            <tr><td>x86 server, 48 threads, NVIDIA L40S</td><td class="num">164,284</td><td class="num">585,387 · 3.6x</td><td class="num">593,212</td><td class="num">558,462</td></tr>
+            <tr><td>Mac, Apple M4 Pro, 12 threads, its GPU (<code>device="mps"</code>)</td><td class="num">130,744</td><td class="num">234,607 · 1.8x</td><td class="num">–</td><td class="num">–</td></tr>
+            <tr><td>x86 server, 48 threads, NVIDIA Tesla T4 (first v4, 0.1.1)</td><td class="num">141,000</td><td class="num">290,000 · 2.1x</td><td class="num">392,000</td><td class="num">–</td></tr>
           </tbody>
         </table>
       </div>
-      <p class="note">GPU prediction needs PyTorch (<code>pip install fasttext-turbo[gpu]</code>) and a softmax model that is not quantized.</p>
+      <p>
+        One L40S is 3.6x faster than all 48 CPU threads. A second or fourth L40S adds nothing, because the GPU is no
+        longer the limit: the features of each batch are built on the CPU, and the batches are prepared and collected
+        in one Python thread. Building the features alone runs at about 1.0 million lines/s on 48 threads, and half of
+        that time is joining and encoding the text. Two T4s were faster than one, since a T4 is slower than the CPU's
+        feature building. On every GPU, the top label was the CPU's on every line.
+      </p>
+      <p class="note">GPU prediction needs PyTorch (<code>pip install fasttext-turbo[gpu]</code>) and a softmax model that is not quantized. The Mac ran on battery.</p>
+
+      <h2>New in 0.1.2: faster hierarchical softmax, training with PyTorch</h2>
+      <ul>
+        <li><strong>Hierarchical softmax</strong> (<code>-loss hs</code>): the top-k search visits the more probable child of each node first, so most of the tree is pruned early. The search stays exact. A GlotLID v4 small model (2,448 labels) predicts 18% faster on full lines and 56% faster on 20-character lines.</li>
+        <li><strong>Several kinds of span</strong> in one training run, with <code>-crop</code> (see Training options).</li>
+        <li><strong>Training with PyTorch:</strong> <code>fasttext.train_supervised_torch(..., device="cuda:all")</code> takes the arguments of <code>train_supervised</code>, trains on one or more GPUs, and returns an ordinary fastText model. The dictionary, the examples and the saved file come from the C++ library, so the model also loads in original fastText. Several GPUs train copies of the model and merge them every few hundred updates. GlotLID v4 is trained this way on four L40S GPUs.</li>
+      </ul>
+      <p>
+        On a 10-label test with 600k training lines, PyTorch training reached P@1 0.813 with softmax (the C++ trainer
+        0.812), 0.755 with hierarchical softmax (0.742) and 0.813 with one-vs-all (0.804). The C++ trainer is unchanged
+        and stays the fastest on a CPU.
+      </p>
 
       <h2>Benchmarks</h2>
       <p>
@@ -301,11 +328,13 @@ import fasttext
 model = fasttext.load_model("model.bin")
 model.predict("Hello, how are you?", k=3)
 model.predict(lines, k=1, threads=8)        # a list on 8 threads
-model.predict(lines, k=1, device="cuda")    # on a GPU: pip install fasttext-turbo[gpu]</code></pre>
+model.predict(lines, k=1, device="cuda")    # on a GPU: pip install fasttext-turbo[gpu]
+
+model = fasttext.train_supervised_torch(input="train.txt", device="cuda:all")   # train on every GPU</code></pre>
       <p>
         The code is at <a href="https://github.com/CommonGlot/fastText-turbo" target="_blank" rel="noopener">github.com/CommonGlot/fastText-turbo</a>
         and the package is <a href="https://pypi.org/project/fasttext-turbo/" target="_blank" rel="noopener">fasttext-turbo</a> on PyPI.
-        It changes fastText in 16 commits on top of upstream, each describing what it changes, so it is easy to review.
+        It changes fastText in 28 commits on top of upstream, each describing what it changes, so it is easy to review.
       </p>
     </article>
   </div>
