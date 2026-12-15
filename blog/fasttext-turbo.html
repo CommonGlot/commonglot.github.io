@@ -47,6 +47,7 @@
         <li>On ARM, prediction output is byte-identical. On x86, labels are the same and probabilities differ by at most about 1e-5.</li>
         <li>It is still <code>import fasttext</code> and the <code>fasttext</code> command, with wheels for Python 3.9 to 3.15 and NumPy 1 and 2.</li>
         <li><code>model.predict(lines, threads=N)</code> scores a list on N threads, and <code>device="cuda"</code> or <code>device="mps"</code> runs it on a GPU.</li>
+        <li>On one NVIDIA L40S, GlotLID v4 predicts 585,000 lines per second, 3.6x all 48 threads of the CPU (<a href="#gpus">GPU speeds</a>).</li>
       </ul>
 <pre><code>pip uninstall fasttext      # both packages provide the `fasttext` module
 pip install fasttext-turbo</code></pre>
@@ -183,7 +184,7 @@ pip install fasttext-turbo</code></pre>
         so the result is an ordinary fastText model. With all of them off, training is byte-identical to fastText.
       </p>
 
-      <h2>New in 0.1.1: every core, and GPUs</h2>
+      <h2>New in 0.1.1: every core</h2>
       <p>
         fastText's Python <code>predict</code> runs on one thread. In fastText-turbo 0.1.1,
         <code>model.predict(lines, threads=N)</code> scores a list on N threads, so one Python process uses the
@@ -193,8 +194,10 @@ pip install fasttext-turbo</code></pre>
         <div class="fig-scroll"><picture><source media="(max-width: 720px)" srcset="figures/fasttext-turbo/throughput-narrow.svg" width="416" height="705"><img src="figures/fasttext-turbo/throughput.svg" alt="Lines per second from Python on one machine. x86 server, 44 threads: GlotLID v3 with fastText 1,130 (one thread), with turbo 85,226; GlotLID v4 with turbo 146,400; GlotLID v4 small with turbo 329,098. Mac, 12 threads: 4,165; 62,944; 142,784; 582,239." width="886" height="508" loading="lazy"></picture></div>
         <figcaption>20,000 CommonLID sentences, <code>model.predict(list)</code>; fastText on one thread, fastText-turbo 0.1.1 on all threads.</figcaption>
       </figure>
+
+      <h2 id="gpus">GPUs: one and several</h2>
       <p>
-        On a GPU, <code>model.predict(lines, device="cuda")</code> builds each line's features on the CPU and does the
+        Since 0.1.1, <code>model.predict(lines, device="cuda")</code> builds each line's features on the CPU and does the
         rest (averaging the rows, scoring the labels and the top k) with PyTorch, with the same labels as the CPU. The
         batch size follows the GPU's free memory, a batch that runs out of memory is split, and a list of devices
         (<code>device=["cuda:0", "cuda:1"]</code>) shares the batches. On the current GlotLID v4 (2,580 labels), 1.48 million
