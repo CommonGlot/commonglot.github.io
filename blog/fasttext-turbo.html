@@ -25,7 +25,7 @@
     <div class="page-header">
       <a href="index.html" class="back-link">← All posts</a>
       <h1>fastText-turbo: Fast Inference for fastText</h1>
-      <p>October 18, 2026 · updated December 15, 2026 for fastText-turbo 0.1.2</p>
+      <p>October 18, 2026 · updated December 15, 2026 for fastText-turbo 0.1.2 and the GPU speeds of 0.1.3</p>
     </div>
 
     <article class="post">
@@ -197,33 +197,97 @@ pip install fasttext-turbo</code></pre>
 
       <h2 id="gpus">GPUs: one and several</h2>
       <p>
-        Since 0.1.1, <code>model.predict(lines, device="cuda")</code> builds each line's features on the CPU and does the
-        rest (averaging the rows, scoring the labels and the top k) with PyTorch, with the same labels as the CPU. The
+        <code>model.predict(lines, device="cuda")</code> builds each line's features on the CPU and does the rest
+        (averaging the rows, scoring the labels and the top k) with PyTorch, with the same labels as the CPU. The
         batch size follows the GPU's free memory, a batch that runs out of memory is split, and a list of devices
-        (<code>device=["cuda:0", "cuda:1"]</code>) shares the batches. On the current GlotLID v4 (2,580 labels), 1.48 million
-        CommonLID lines and fastText-turbo 0.1.2:
+        (<code>device=["cuda:0", "cuda:1"]</code>) shares the batches. The numbers below are for fastText-turbo 0.1.3,
+        which is on GitHub and not yet on PyPI
+        (<code>pip install "fasttext-turbo[gpu] @ git+https://github.com/CommonGlot/fastText-turbo"</code>). It gives
+        the same output as 0.1.2, faster: 0.1.2 reached 585,387 lines/s on one L40S and did not gain from a second.
+        All runs use GlotLID v4 (2,580 labels) on 1.48 million CommonLID lines.
       </p>
       <figure class="fit">
-        <div class="fig-scroll"><picture><source media="(max-width: 720px)" srcset="figures/fasttext-turbo/gpu-narrow.svg" width="493" height="640"><img src="figures/fasttext-turbo/gpu.svg" alt="GlotLID v4, lines per second from Python. x86 server: CPU with 48 threads 164,284; one NVIDIA L40S 585,387; two L40S 593,212; four L40S 558,462. Apple M4 Pro: CPU with 12 threads 130,744; GPU (mps) 234,607." width="965" height="465" loading="lazy"></picture></div>
+        <div class="fig-scroll"><picture><source media="(max-width: 720px)" srcset="figures/fasttext-turbo/gpu-narrow.svg" width="483" height="672"><img src="figures/fasttext-turbo/gpu.svg" alt="GlotLID v4, lines per second from Python. x86 server with 24 cores and 48 threads: CPU 162,186; one NVIDIA L40S 1,261,951; two 1,490,116; three 1,585,048; four 1,597,878. Apple M4 Pro: CPU with 12 threads 113,030; GPU (mps) 288,967." width="944" height="477" loading="lazy"></picture></div>
       </figure>
+      <p>On the server, by the number of CPU threads given to <code>predict</code> (lines per second):</p>
       <div class="table-wrap">
         <table>
-          <thead><tr><th>Machine</th><th class="num">CPU, all threads</th><th class="num">1 GPU</th><th class="num">2 GPUs</th><th class="num">4 GPUs</th></tr></thead>
+          <thead><tr><th class="num">Threads</th><th class="num">CPU</th><th class="num">1 L40S</th><th class="num">2 L40S</th><th class="num">3 L40S</th><th class="num">4 L40S</th></tr></thead>
           <tbody>
-            <tr><td>x86 server, 48 threads, NVIDIA L40S</td><td class="num">164,284</td><td class="num">585,387 · 3.6x</td><td class="num">593,212</td><td class="num">558,462</td></tr>
-            <tr><td>Mac, Apple M4 Pro, 12 threads, its GPU (<code>device="mps"</code>)</td><td class="num">130,744</td><td class="num">234,607 · 1.8x</td><td class="num">–</td><td class="num">–</td></tr>
-            <tr><td>x86 server, 48 threads, NVIDIA Tesla T4 (first v4, 0.1.1)</td><td class="num">141,000</td><td class="num">290,000 · 2.1x</td><td class="num">392,000</td><td class="num">–</td></tr>
+            <tr><td class="num">4</td><td class="num">35,365</td><td class="num">332,360</td><td class="num">351,767</td><td class="num">351,483</td><td class="num">352,257</td></tr>
+            <tr><td class="num">8</td><td class="num">62,920</td><td class="num">701,128</td><td class="num">688,647</td><td class="num">683,432</td><td class="num">689,442</td></tr>
+            <tr><td class="num">16</td><td class="num">109,831</td><td class="num">1,059,306</td><td class="num">1,185,980</td><td class="num">1,211,332</td><td class="num">1,226,741</td></tr>
+            <tr><td class="num">24</td><td class="num">147,990</td><td class="num">1,120,388</td><td class="num">1,389,441</td><td class="num">1,389,023</td><td class="num">1,374,218</td></tr>
+            <tr><td class="num">32</td><td class="num">148,989</td><td class="num">1,153,082</td><td class="num">1,403,649</td><td class="num">1,430,115</td><td class="num">1,421,027</td></tr>
+            <tr><td class="num">48</td><td class="num">162,186</td><td class="num">1,261,951</td><td class="num">1,490,116</td><td class="num">1,585,048</td><td class="num">1,597,878</td></tr>
           </tbody>
         </table>
       </div>
       <p>
-        One L40S is 3.6x faster than all 48 CPU threads. A second or fourth L40S adds nothing, because the GPU is no
-        longer the limit: the features of each batch are built on the CPU, and the batches are prepared and collected
-        in one Python thread. Building the features alone runs at about 1.0 million lines/s on 48 threads, and half of
-        that time is joining and encoding the text. Two T4s were faster than one, since a T4 is slower than the CPU's
-        feature building. On every GPU, the top label was the CPU's on every line.
+        One L40S is 7.8x faster than the 48 CPU threads. More GPUs help only when there are threads to feed them:
+        with 8 threads, four GPUs are as fast as one; with 48 threads, they are 1.27x faster than one. Every GPU
+        run gave the same labels and probabilities as 0.1.2, and its top label was the CPU's on every line.
       </p>
-      <p class="note">GPU prediction needs PyTorch (<code>pip install fasttext-turbo[gpu]</code>) and a softmax model that is not quantized. The Mac ran on battery.</p>
+
+      <h3>Where the time goes</h3>
+      <ul>
+        <li><strong>The CPU is the limit.</strong> Each line's features (its words and character n-grams, hashed) are built on the CPU. With four L40S and 48 threads, each GPU was busy about 16% of the time; one GPU with 4 threads, 21% (measured with one driving thread per GPU).</li>
+        <li><strong>Cores count, threads less.</strong> The server has 24 cores with 2 threads each. Four GPUs reach 1.37 million lines/s on 24 threads and 1.60 million on 48: the second thread of each core adds about 16%.</li>
+        <li><strong>Pipelines.</strong> The threads are split into up to four feature pipelines that take batches from one queue, so the CPU keeps working while the slowest thread of a batch finishes.</li>
+        <li><strong>Threads per GPU.</strong> Each GPU is driven by 2 or 3 threads of its own, each on its own CUDA stream, so one batch's copies and result lists overlap with the next batch on the GPU. With one GPU and 16 CPU threads this took the speed from 904,591 to 1,142,305 lines/s.</li>
+        <li><strong>Features from the strings.</strong> The features are now built straight from the Python strings in C++, without first joining and encoding the lines in Python.</li>
+      </ul>
+
+      <h3>One process or one per GPU</h3>
+      <p>
+        One way to use several GPUs is one copy of the model per GPU, each with its own share of the lines and
+        threads. On the same server (lines per second):
+      </p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>GPUs, threads</th><th class="num">One process</th><th class="num">One copy per GPU</th><th class="num">Copies pinned to their own cores</th></tr></thead>
+          <tbody>
+            <tr><td>2, 24</td><td class="num">1,389,441</td><td class="num">1,356,839</td><td class="num">1,352,644</td></tr>
+            <tr><td>2, 48</td><td class="num">1,490,116</td><td class="num">1,498,267</td><td class="num">1,454,369</td></tr>
+            <tr><td>3, 24</td><td class="num">1,389,023</td><td class="num">1,212,354</td><td class="num">1,155,545</td></tr>
+            <tr><td>3, 48</td><td class="num">1,585,048</td><td class="num">1,603,004</td><td class="num">1,599,303</td></tr>
+            <tr><td>4, 24</td><td class="num">1,374,218</td><td class="num">1,351,657</td><td class="num">1,183,248</td></tr>
+            <tr><td>4, 48</td><td class="num">1,597,878</td><td class="num">1,712,117</td><td class="num">1,720,362</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>
+        With 24 threads one process is faster, up to 15% with three GPUs: copies split the lines in fixed parts,
+        and a copy that finishes early leaves its GPU and threads idle. With 48 threads the two are within 1%,
+        except four GPUs, where copies were 7% faster; each copy also loads its own model. Pinning each copy to its
+        own cores did not help. Copies add up only on separate machines, since copies on one machine share its cores.
+      </p>
+
+      <h3>What it costs</h3>
+      <p>
+        A cloud vCPU is one thread, so a machine with 16 vCPUs has 8 cores. To estimate such machines, one L40S was
+        run with its threads pinned to the same number of cores (2 threads per core). The prices are AWS us-east-1
+        on demand and spot on December 15, 2026; the g6e machines have the same CPU and GPU as our server, and the
+        c6a.12xlarge has the same CPU with 48 vCPUs.
+      </p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Machine</th><th>GPUs, vCPUs</th><th class="num">Lines/s</th><th class="num">$/hour on demand</th><th class="num">$ per billion lines, on demand</th><th class="num">$ per billion lines, spot</th></tr></thead>
+          <tbody>
+            <tr><td>c6a.12xlarge</td><td>CPU only, 48</td><td class="num">162,186</td><td class="num">1.84</td><td class="num">3.14</td><td class="num">1.27</td></tr>
+            <tr><td>g6e.xlarge</td><td>1, 4</td><td class="num">219,625</td><td class="num">1.86</td><td class="num">2.35</td><td class="num">2.21</td></tr>
+            <tr><td>g6e.2xlarge</td><td>1, 8</td><td class="num">375,660</td><td class="num">2.24</td><td class="num">1.66</td><td class="num">1.62</td></tr>
+            <tr><td>g6e.4xlarge</td><td>1, 16</td><td class="num">723,311</td><td class="num">3.00</td><td class="num">1.15</td><td class="num">0.77</td></tr>
+            <tr><td><strong>g6e.8xlarge</strong></td><td>1, 32</td><td class="num">1,193,353</td><td class="num">4.53</td><td class="num"><strong>1.05</strong></td><td class="num"><strong>0.47</strong></td></tr>
+            <tr><td>g6e.12xlarge</td><td>4, 48</td><td class="num">1,597,878</td><td class="num">10.49</td><td class="num">1.82</td><td class="num">1.20</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>
+        The cheapest per line is one L40S with 32 vCPUs (16 cores). With fewer cores the GPU waits; with more GPUs
+        on the same cores the extra GPUs wait. For more speed, run more such machines. Spot prices change often.
+      </p>
+      <p class="note">GPU prediction needs PyTorch (<code>pip install fasttext-turbo[gpu]</code>) and a softmax model that is not quantized. The Mac's GPU run used 8 threads.</p>
 
       <h2>New in 0.1.2: faster hierarchical softmax, training with PyTorch</h2>
       <ul>
