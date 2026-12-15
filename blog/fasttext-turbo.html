@@ -41,6 +41,8 @@
         Since version 0.1.1 it also uses <strong>every core from Python</strong> and can run on a <strong>GPU</strong>.
         Version 0.1.2 makes hierarchical-softmax models faster, adds more kinds of short-text training, and
         <strong>trains with PyTorch</strong> on one or more GPUs.
+        Version 0.1.3, on GitHub and not yet on PyPI, makes GPU prediction <a href="#gpus">use several GPUs</a>: 1.26 million
+        lines/s on one L40S, 1.60 million on four.
       </p>
       <ul>
         <li>Trained models are byte-identical to fastText's, and model files load in either one.</li>
@@ -401,7 +403,7 @@ model = fasttext.train_supervised_torch(input="train.txt", device="cuda:all")   
       <p>
         The code is at <a href="https://github.com/CommonGlot/fastText-turbo" target="_blank" rel="noopener">github.com/CommonGlot/fastText-turbo</a>
         and the package is <a href="https://pypi.org/project/fasttext-turbo/" target="_blank" rel="noopener">fasttext-turbo</a> on PyPI.
-        It changes fastText in 28 commits on top of upstream, each describing what it changes, so it is easy to review.
+        It changes fastText in 33 commits on top of upstream, each describing what it changes, so it is easy to review.
       </p>
     </article>
   </div>
