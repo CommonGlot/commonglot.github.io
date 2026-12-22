@@ -47,6 +47,8 @@
         const pills = [];
         if (p.venue) pills.push(`<span class="pill pill--venue">${p.venue} ${p.year}</span>`);
         if (p.paperUrl) pills.push(`<a class="pill" href="${p.paperUrl}" target="_blank" rel="noopener">${svgIcon('paper')} Paper</a>`);
+        if (p.blogUrl) pills.push(`<a class="pill" href="${p.blogUrl}" target="_blank" rel="noopener">${svgIcon('paper')} Blog</a>`);
+        if (p.pypiUrl) pills.push(`<a class="pill" href="${p.pypiUrl}" target="_blank" rel="noopener">${svgIcon('code')} PyPI</a>`);
         if (p.codeUrl) pills.push(`<a class="pill" href="${p.codeUrl}" target="_blank" rel="noopener">${svgIcon('code')} Code</a>`);
         if (p.demoUrl) pills.push(`<a class="pill" href="${p.demoUrl}" target="_blank" rel="noopener">${svgIcon('demo')} Demo</a>`);
         if (p.modelUrl) pills.push(`<a class="pill" href="${p.modelUrl}" target="_blank" rel="noopener">${svgIcon('model')} Model</a>`);

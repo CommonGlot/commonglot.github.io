@@ -54,34 +54,6 @@
     </div>
   </div>
 
-  <!-- Explore section -->
-  <div class="wrap">
-    <section class="explore">
-      <h2>Explore</h2>
-      <div class="explore-grid">
-        <a href="pages/languages.html" class="explore-card">
-          <h3>Languages</h3>
-          <p>Browse the language directory with map and coverage data</p>
-          <span class="count" id="lang-count-stat"></span>
-        </a>
-        <a href="pages/scripts.html" class="explore-card">
-          <h3>Writing Systems</h3>
-          <p>Explore scripts, their types, and tool support</p>
-          <span class="count" id="script-count-stat"></span>
-        </a>
-        <a href="udhr/" class="explore-card">
-          <h3>UDHR+</h3>
-          <p>The most complete parallel text collection of the Universal Declaration of Human Rights: read, compare, download</p>
-          <span class="count">568 languages</span>
-        </a>
-        <a href="https://github.com/CommonGlot" target="_blank" rel="noopener" class="explore-card">
-          <h3>GitHub</h3>
-          <p>All code and models are open-source</p>
-        </a>
-      </div>
-    </section>
-  </div>
-
   <!-- Footer rendered by main.js -->
 
   <script src="assets/js/main.js"></script>
@@ -99,6 +71,12 @@
           }
           if (p.paperUrl) {
             pills.push(`<a class="pill" href="${p.paperUrl}" target="_blank" rel="noopener">${svgIcon('paper')} Paper</a>`);
+          }
+          if (p.blogUrl) {
+            pills.push(`<a class="pill" href="${p.blogUrl}" target="_blank" rel="noopener">${svgIcon('paper')} Blog</a>`);
+          }
+          if (p.pypiUrl) {
+            pills.push(`<a class="pill" href="${p.pypiUrl}" target="_blank" rel="noopener">${svgIcon('code')} PyPI</a>`);
           }
           if (p.codeUrl) {
             pills.push(`<a class="pill" href="${p.codeUrl}" target="_blank" rel="noopener">${svgIcon('code')} Code</a>`);
@@ -131,15 +109,6 @@
           `;
         }).join('');
 
-        // Stats for explore cards — load real counts from data
-        const [langIndex, scripts] = await Promise.all([
-          loadJSON('data/languages/index.json'),
-          loadJSON('data/scripts.json')
-        ]);
-        const langStat = document.getElementById('lang-count-stat');
-        const scriptStat = document.getElementById('script-count-stat');
-        if (langStat) langStat.textContent = langIndex.length.toLocaleString() + ' languages covered';
-        if (scriptStat) scriptStat.textContent = scripts.length + ' scripts supported';
       } catch (e) {
         console.error('Failed to load projects:', e);
         document.getElementById('projects').innerHTML = '<p>Failed to load projects.</p>';

@@ -17,6 +17,25 @@
     "stars": 221
   },
   {
+    "id": "fasttext-turbo",
+    "name": "fastText-turbo",
+    "tagline": "Fast fastText inference and training on CPUs and GPUs",
+    "description": "fastText-turbo is a faster fastText for Python and the command line. It runs the same models on CPUs and GPUs, for both prediction and training. With GlotLID v3 on one x86 core, it predicts 4.6 times faster than fastText in Python. GlotLID and its demo run on it.",
+    "logo": "fasttext-turbo-mark.svg",
+    "logoFull": "fasttext-turbo-mark.svg",
+    "venue": null,
+    "year": 2026,
+    "paperUrl": null,
+    "blogUrl": "https://commonglot.github.io/blog/fasttext-turbo.html",
+    "codeUrl": "https://github.com/CommonGlot/fastText-turbo",
+    "demoUrl": null,
+    "modelUrl": null,
+    "dataUrl": null,
+    "pypiUrl": "https://pypi.org/project/fasttext-turbo/",
+    "category": "tool",
+    "stars": 4
+  },
+  {
     "id": "glot500",
     "name": "Glot500",
     "tagline": "Language model and corpus for 500+ languages",
@@ -83,6 +102,23 @@
     "dataUrl": null,
     "category": "tool",
     "stars": 17
+  },
+  {
+    "id": "udhr",
+    "name": "UDHR+",
+    "tagline": "The Universal Declaration of Human Rights in 568 languages",
+    "description": "UDHR+ is the most complete parallel collection of the Universal Declaration of Human Rights: 689 translations in 568 languages and 59 scripts. Every translation is cut into the same units as English: title, preamble and articles. Texts are checked against the UN's PDFs, and errors are corrected. Read and compare them online, or download them.",
+    "logo": "udhr-mark.svg",
+    "logoFull": "udhr-mark.svg",
+    "venue": null,
+    "year": 2026,
+    "paperUrl": null,
+    "codeUrl": "https://github.com/CommonGlot/udhr",
+    "demoUrl": "https://commonglot.github.io/udhr/",
+    "modelUrl": null,
+    "dataUrl": "https://huggingface.co/datasets/CommonGlot/udhr_plus",
+    "category": "corpus",
+    "stars": 0
   },
   {
     "id": "glotocr-bench",
