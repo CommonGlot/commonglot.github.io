@@ -17,6 +17,23 @@
     "stars": 221
   },
   {
+    "id": "masklid",
+    "name": "MaskLID",
+    "tagline": "Code-switching language identification with GlotLID",
+    "description": "MaskLID finds all the languages of a code-switched text and which words belong to each. It identifies the main language with GlotLID, masks the words of that language and identifies the rest again. It needs no training and works with any fastText language identifier.",
+    "logo": "masklid-mark.svg",
+    "logoFull": "masklid-mark.svg",
+    "venue": "ACL",
+    "year": 2024,
+    "paperUrl": "https://aclanthology.org/2024.acl-short.43/",
+    "codeUrl": "https://github.com/cisnlp/MaskLID",
+    "demoUrl": "https://huggingface.co/spaces/cis-lmu/glotlid-space",
+    "modelUrl": null,
+    "dataUrl": null,
+    "category": "tool",
+    "stars": 13
+  },
+  {
     "id": "fasttext-turbo",
     "name": "fastText-turbo",
     "tagline": "Fast fastText inference and training on CPUs and GPUs",
